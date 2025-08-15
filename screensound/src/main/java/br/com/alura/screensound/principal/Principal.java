@@ -1,10 +1,24 @@
 package br.com.alura.screensound.principal;
 
+import br.com.alura.screensound.models.Artista;
+import br.com.alura.screensound.models.Musica;
+import br.com.alura.screensound.models.TipoArtista;
+import br.com.alura.screensound.repository.ArtistaRepository;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Scanner;
 
 public class Principal {
+    private final ArtistaRepository repositorio;
+    private Scanner leitura = new Scanner(System.in);
+
+    public Principal(ArtistaRepository repositorio) {
+        this.repositorio = repositorio;
+    }
+
     public void exibeMenu(){
-        Scanner leitura = new Scanner(System.in);
         var opcao = -1;
 
         while (opcao!= 9) {
@@ -56,14 +70,43 @@ public class Principal {
     }
 
     private void listarMusicas() {
-        
+        List<Artista> artistas = repositorio.findAll();
+        artistas.forEach(System.out::println);
     }
 
     private void cadastrarMusicas() {
-        
+        List<Artista> artistasListado = repositorio.findAll();
+        artistasListado.forEach(a ->
+                System.out.println(a.getNome()));
+        System.out.println("Cadastrar musica de que artista? ");
+        var nome = leitura.nextLine();
+        Optional<Artista> artista = repositorio.findByNomeContainingIgnoreCase(nome);
+        if (artista.isPresent()){
+            System.out.println("Informe o titulo da musica: ");
+            var nomeMusica =leitura.nextLine();
+            Musica musica = new Musica(nomeMusica);
+            musica.setArtista(artista.get());
+            artista.get().getMusica().add(musica);
+            repositorio.save(artista.get());
+        } else {
+            System.out.println("Artista nao encontrado");
+        }
     }
 
     private void cadastrarArtistas() {
-        
+        var cadastrarNovo = "s";
+
+        while (cadastrarNovo.equalsIgnoreCase("s")) {
+            System.out.println("Informe o nome do artista");
+            var nome = leitura.nextLine();
+            System.out.println("Informe o tipo desse artista: (Solo, dupla ou banda)");
+            var tipo = leitura.nextLine();
+            TipoArtista tipoArtista = TipoArtista.valueOf(tipo.toUpperCase());
+            Artista artista = new Artista(nome, tipoArtista);
+            repositorio.save(artista);
+
+            System.out.println("Cadastrar novo artista? (S/N)");
+            cadastrarNovo = leitura.nextLine();
+        }
     }
 }
